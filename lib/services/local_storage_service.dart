@@ -6,6 +6,18 @@ class LocalStorageService {
   static const _keyTransactions = 'transactions';
   static const _keyIncome = 'monthly_income';
   static const _keyDebts = 'total_debts';
+  static const _keyUserType = 'user_type';
+
+  // Guardar tipo de usuario
+  Future<void> saveUserType(String userType) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyUserType, userType);
+  }
+
+  Future<String?> loadUserType() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_keyUserType);
+  }
 
   // Guardar transacciones
   Future<void> saveTransactions(List<Transaction> transactions) async {

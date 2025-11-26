@@ -5,10 +5,12 @@ import '../services/local_storage_service.dart';
 class ChatView extends StatefulWidget {
   final GeminiService gemini;
   final LocalStorageService storage;
+  final String userType;
 
   const ChatView({
     required this.gemini,
     required this.storage,
+    required this.userType,
     super.key,
   });
 
@@ -56,15 +58,13 @@ class _ChatViewState extends State<ChatView> {
         .where((t) => t.isExpense)
         .fold(0.0, (sum, t) => sum + t.amount);
 
-    final context = '''
-Datos financieros del usuario:
-- Ingreso: \$$income
-- Gastos: \$$expenses
-- Deudas: \$$debts
-''';
+    final context = '''Datos financieros del usuario:
+- Ingreso: S/ ${income.toStringAsFixed(2)}
+- Gastos: S/ ${expenses.toStringAsFixed(2)}
+- Deudas: S/ ${debts.toStringAsFixed(2)}''';
 
     final response = await widget.gemini.sendMessage(userMsg, context: context);
-    
+
     setState(() => _isLoading = false);
     _addBotMessage(response);
   }
@@ -92,11 +92,8 @@ Datos financieros del usuario:
           ),
           if (_isLoading)
             const Padding(
-              padding: EdgeInsets.all(8),
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: CircularProgressIndicator(strokeWidth: 2),
             ),
           _buildInputField(),
         ],
@@ -125,7 +122,7 @@ Datos financieros del usuario:
               decoration: const InputDecoration(
                 hintText: 'Pregunta algo sobre tus finanzas...',
                 border: InputBorder.none,
-                              contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               ),
               onSubmitted: (_) => _sendMessage(),
             ),

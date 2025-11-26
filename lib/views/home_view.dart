@@ -4,7 +4,9 @@ import '../services/local_storage_service.dart';
 import 'chat_view.dart';
 
 class HomeView extends StatefulWidget {
-  const HomeView({super.key});
+  final String userType;
+
+  const HomeView({required this.userType, super.key});
 
   @override
   State<HomeView> createState() => _HomeViewState();
@@ -13,15 +15,16 @@ class HomeView extends StatefulWidget {
 class _HomeViewState extends State<HomeView> {
   final storage = LocalStorageService();
   late final GeminiService gemini;
-  
+
   double income = 0;
   double expenses = 0;
   double debts = 0;
+  int _selectedIndex = 0;
 
   @override
   void initState() {
     super.initState();
-    gemini = GeminiService('AIzaSyCK0pKuOl2Z9o0igofNXNG8l8bLbOUHpRE');
+    gemini = GeminiService('AIzaSyCK0pKuOl2Z9o0igofNXNG8l8bLbOUHpRE', userType: widget.userType);
     _loadData();
   }
 
@@ -40,6 +43,10 @@ class _HomeViewState extends State<HomeView> {
     });
   }
 
+  void _onNavigation(int index) {
+    setState(() => _selectedIndex = index);
+  }
+
   @override
   Widget build(BuildContext context) {
     final available = income - expenses - (debts / 12);
@@ -47,15 +54,15 @@ class _HomeViewState extends State<HomeView> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('FINANZIATE+', 
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 24)),
+        title: const Text('FINANZIATE+',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 24)),
         elevation: 0,
         actions: [
           Padding(
             padding: const EdgeInsets.all(16),
             child: Center(
               child: Text(
-                'Dashboard',
+                widget.userType == 'personal' ? 'Personal' : 'Emprendedor',
                 style: Theme.of(context).textTheme.labelLarge,
               ),
             ),
@@ -70,19 +77,37 @@ class _HomeViewState extends State<HomeView> {
             // Resumen financiero principal
             _buildMainSummary(available, savingRate),
             const SizedBox(height: 24),
-            
+
             // Grid de métricas
             _buildMetricsGrid(),
             const SizedBox(height: 24),
-            
+
             // Análisis rápido
             _buildAnalysisCard(),
             const SizedBox(height: 24),
-            
+
             // Botón de chat
             _buildChatButton(),
           ],
         ),
+      ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _selectedIndex,
+        onTap: _onNavigation,
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home),
+            label: 'Inicio',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.assessment),
+            label: 'Análisis',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.settings),
+            label: 'Configuración',
+          ),
+        ],
       ),
     );
   }
@@ -113,7 +138,7 @@ class _HomeViewState extends State<HomeView> {
             ),
             const SizedBox(height: 8),
             Text(
-              '\$${available.toStringAsFixed(2)}',
+              'S/ ${available.toStringAsFixed(2)}',
               style: const TextStyle(
                 fontSize: 40,
                 fontWeight: FontWeight.bold,
@@ -151,25 +176,25 @@ class _HomeViewState extends State<HomeView> {
       children: [
         _buildMetricCard(
           'Ingreso Mensual',
-          '\$${income.toStringAsFixed(2)}',
+          'S/ ${income.toStringAsFixed(2)}',
           Icons.trending_up,
           const Color(0xFF10B981),
         ),
         _buildMetricCard(
           'Gastos',
-          '\$${expenses.toStringAsFixed(2)}',
+          'S/ ${expenses.toStringAsFixed(2)}',
           Icons.trending_down,
           const Color(0xFFEF4444),
         ),
         _buildMetricCard(
           'Deudas Totales',
-          '\$${debts.toStringAsFixed(2)}',
+          'S/ ${debts.toStringAsFixed(2)}',
           Icons.credit_card,
           const Color(0xFFF59E0B),
         ),
         _buildMetricCard(
           'Pago Mensual Deuda',
-          '\$${(debts / 12).toStringAsFixed(2)}',
+          'S/ ${(debts / 12).toStringAsFixed(2)}',
           Icons.receipt,
           const Color(0xFF8B5CF6),
         ),
@@ -303,6 +328,7 @@ class _HomeViewState extends State<HomeView> {
             builder: (_) => ChatView(
               gemini: gemini,
               storage: storage,
+              userType: widget.userType,
             ),
           ),
         );
