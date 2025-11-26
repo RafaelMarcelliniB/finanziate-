@@ -7,7 +7,7 @@ class GeminiService {
 
   GeminiService(String apiKey) {
     _model = GenerativeModel(
-      model: 'gemini-1.5-flash-latest',  // ✅ VERSIÓN GRATIS
+      model: 'gemini-2.0-flash',  // ✅ Disponible en nivel gratuito
       apiKey: apiKey,
     );
     _chat = _model.startChat();

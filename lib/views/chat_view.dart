@@ -24,7 +24,7 @@ class _ChatViewState extends State<ChatView> {
   @override
   void initState() {
     super.initState();
-    _addBotMessage('¡Hola! 👋 Soy tu asesor financiero. ¿En qué puedo ayudarte?');
+    _addBotMessage('Bienvenido. Soy tu asesor financiero de IA. Puedo ayudarte a optimizar tu presupuesto, analizar tus gastos y crear estrategias de ahorro. ¿En qué puedo asistirte?');
   }
 
   void _addBotMessage(String text) {
@@ -73,8 +73,8 @@ Datos financieros del usuario:
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('💬 Chat Financiero'),
-        backgroundColor: Colors.teal,
+        title: const Text('Asesor Financiero'),
+        elevation: 0,
       ),
       body: Column(
         children: [
@@ -82,13 +82,21 @@ Datos financieros del usuario:
             child: ListView.builder(
               padding: const EdgeInsets.all(16),
               itemCount: _messages.length,
-              itemBuilder: (ctx, i) => _messages[i],
+              itemBuilder: (ctx, i) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  // Scroll to bottom
+                });
+                return _messages[i];
+              },
             ),
           ),
           if (_isLoading)
             const Padding(
               padding: EdgeInsets.all(8),
-              child: CircularProgressIndicator(),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16),
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
             ),
           _buildInputField(),
         ],
@@ -100,11 +108,12 @@ Datos financieros del usuario:
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: Colors.grey[200],
+        color: Colors.white,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.1),
-            blurRadius: 4,
+            blurRadius: 8,
+            offset: const Offset(0, -2),
           ),
         ],
       ),
@@ -114,14 +123,15 @@ Datos financieros del usuario:
             child: TextField(
               controller: _controller,
               decoration: const InputDecoration(
-                hintText: '¿Cuánto puedo gastar?',
+                hintText: 'Pregunta algo sobre tus finanzas...',
                 border: InputBorder.none,
+                              contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               ),
               onSubmitted: (_) => _sendMessage(),
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.send, color: Colors.teal),
+            icon: const Icon(Icons.send),
             onPressed: _sendMessage,
           ),
         ],
@@ -148,13 +158,20 @@ class ChatMessage extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: isUser ? Colors.teal : Colors.grey[300],
-          borderRadius: BorderRadius.circular(12),
+          color: isUser ? const Color(0xFF1E3A8A) : Colors.grey[200],
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(16),
+            topRight: const Radius.circular(16),
+            bottomLeft: Radius.circular(isUser ? 16 : 4),
+            bottomRight: Radius.circular(isUser ? 4 : 16),
+          ),
         ),
         child: Text(
           text,
           style: TextStyle(
-            color: isUser ? Colors.white : Colors.black,
+            color: isUser ? Colors.white : Colors.black87,
+            fontSize: 15,
+            height: 1.4,
           ),
         ),
       ),
