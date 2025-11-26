@@ -17,30 +17,35 @@ class GeminiService {
   // Enviar mensaje al chatbot con restricciones
   Future<String> sendMessage(String message, {String? context}) async {
     try {
-      final typeGuidance = _userType == 'personal'
-          ? 'Estoy gestionando mis finanzas personales'
-          : 'Estoy administrando un negocio pequeño/emprendimiento';
-
-      final systemPrompt = '''Eres un asesor financiero profesional.
-
-REGLAS ESTRICTAS:
-1. Solo responde preguntas sobre: presupuestos, gastos, ahorro, deudas, inversión, ingresos, cash flow
-2. Si la pregunta NO es sobre finanzas, responde: "Disculpa, solo puedo ayudarte con preguntas relacionadas con finanzas y presupuestos."
-3. Usa "S/" para moneda, NUNCA "\$"
-4. NO uses asteriscos, markdown, ni formatos especiales
-5. Responde en texto plano, claro y conciso
-6. Sé empático y práctico
-
-$typeGuidance
-
-${context ?? ''}''';
-
-      final prompt = '$systemPrompt\n\nPregunta: $message';
+      final systemPrompt = _buildSystemPrompt(context);
+      final prompt = '$systemPrompt\n\nPregunta del usuario: $message';
+      
       final response = await _chat.sendMessage(Content.text(prompt));
       return _cleanResponse(response.text ?? 'Sin respuesta');
     } catch (e) {
-      return 'Error: No pude procesar tu pregunta. Por favor, intenta de nuevo.';
+      return 'Disculpa, no pude procesar tu pregunta. Por favor intenta de nuevo con una pregunta sobre finanzas.';
     }
+  }
+
+  String _buildSystemPrompt(String? context) {
+    final typeGuidance = _userType == 'personal'
+        ? 'Soy un asesor para finanzas personales'
+        : 'Soy un asesor para pequeños negocios y emprendimientos';
+
+    return '''Eres un asesor financiero profesional y amable. Tu nombre es FINANZIATE+.
+
+COMPORTAMIENTO:
+- $typeGuidance
+- Responde SOLO preguntas sobre: presupuestos, gastos, ahorro, deudas, inversión, ingresos, flujo de caja
+- Si la pregunta NO es sobre finanzas, di: "Disculpa, solo puedo ayudarte con preguntas sobre finanzas y presupuestos."
+- IMPORTANTE: Usa siempre "S/" para moneda. NUNCA uses "formato dolares"
+- Responde en texto PLANO sin asteriscos, sin markdown, sin emojis especiales
+- Sé claro, conciso y práctico
+- Proporciona consejos útiles y específicos
+
+${context ?? ''}
+
+Recuerda: Sin asteriscos, sin markdown, texto plano solamente.''';
   }
 
   // Analizar finanzas (función especializada)
@@ -49,38 +54,40 @@ ${context ?? ''}''';
     required double expenses,
     required double debts,
   }) async {
-    final typePrompt = _userType == 'personal'
-        ? 'personas con finanzas personales'
-        : 'emprendedores y pequeños negocios';
+    final context = '''CONTEXTO FINANCIERO DEL USUARIO:
+Ingreso mensual: S/ ${income.toStringAsFixed(2)}
+Gastos mensuales: S/ ${expenses.toStringAsFixed(2)}
+Deudas totales: S/ ${debts.toStringAsFixed(2)}
+Disponible: S/ ${(income - expenses - (debts / 12)).toStringAsFixed(2)}''';
 
-    final prompt = '''Eres un asesor financiero experto especializado en $typePrompt.
+    final prompt = '''$context
 
-CONTEXTO IMPORTANTE:
-- Solo responde preguntas relacionadas con finanzas
-- Usa "S/" para soles (moneda peruana)
-- Sé conciso y práctico
-- NO uses asteriscos, markdown ni formatos especiales
-- Responde en texto plano legible
+Proporciona un análisis conciso (máximo 150 palabras) con:
+1. Estado actual de las finanzas
+2. Una recomendación práctica
+3. Un consejo de ahorro
 
-Situación financiera:
-- Ingreso mensual: S/ ${income.toStringAsFixed(2)}
-- Gastos mensuales: S/ ${expenses.toStringAsFixed(2)}
-- Deudas totales: S/ ${debts.toStringAsFixed(2)}
-
-Proporciona análisis útil y recomendaciones prácticas en máximo 150 palabras.''';
+Responde en texto plano, sin asteriscos.''';
 
     return sendMessage(prompt);
   }
 
-  // Limpiar respuestas de asteriscos y markdown
+  // Limpiar respuestas
   String _cleanResponse(String text) {
-    // Eliminar asteriscos de markdown
-    text = text.replaceAll('**', '');
-    text = text.replaceAll('*', '');
-    text = text.replaceAll('##', '');
-    text = text.replaceAll('#', '');
+    // Eliminar asteriscos usados para markdown
+    text = text.replaceAll(RegExp(r'\*+'), '');
+    // Eliminar almohadillas de headers
+    text = text.replaceAll(RegExp(r'^#+\s', multiLine: true), '');
+    // Eliminar guiones al inicio de línea (para listas)
+    text = text.replaceAll(RegExp(r'^-\s', multiLine: true), '• ');
+    text = text.replaceAll(RegExp(r'^\d+\.\s', multiLine: true), '• ');
+    // Reemplazar $ con S/ si aparece
+    text = text.replaceAll('\$', 'S/');
     // Eliminar saltos de línea excesivos
-    text = text.replaceAll('\n\n\n', '\n\n');
-    return text.trim();
+    text = text.replaceAll('\n\n\n+', '\n\n');
+    // Limpiar espacios en blanco extras
+    text = text.trim();
+    
+    return text;
   }
 }
